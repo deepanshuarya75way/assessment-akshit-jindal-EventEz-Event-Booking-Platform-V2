@@ -24,7 +24,7 @@ const checkSeatsAvailability = async (showId, selectedSeats)=>{
 export const createBooking = async (req, res)=>{
     try {
         const {userId} = req.auth();
-        const {showId, selectedSeats} = req.body;
+        const {showId, selectedSeats, seatView=[]} = req.body;
         const { origin } = req.headers;
 
         // Check if the seat is available for the selected show
@@ -42,7 +42,8 @@ export const createBooking = async (req, res)=>{
             user: userId,
             show: showId,
             amount: showData.showPrice * selectedSeats.length,
-            bookedSeats: selectedSeats
+            bookedSeats: selectedSeats,
+            seatView: seatView.slice(0,5)
         })
 
         selectedSeats.map((seat)=>{

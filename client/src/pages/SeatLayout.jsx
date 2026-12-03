@@ -7,6 +7,8 @@ import isoTimeFormat from '../lib/isoTimeFormat'
 import BlurCircle from '../components/BlurCircle'
 import toast from 'react-hot-toast'
 import { useAppContext } from '../context/AppContext'
+import { getSeatView, matchesFilters, summarizeSeats } from '../lib/seatView'
+import { SeatFilterChips, SeatViewCard, SectionNotes } from '../components/SeatView'
 
 const SeatLayout = () => {
 
@@ -17,6 +19,8 @@ const SeatLayout = () => {
   const [selectedTime, setSelectedTime] = useState(null)
   const [show, setShow] = useState(null)
   const [occupiedSeats, setOccupiedSeats] = useState([])
+  const [preview, setPreview]= useState(null)
+  const [filters, setFilters] = useState([])
 
   const navigate = useNavigate()
 
@@ -34,6 +38,7 @@ const SeatLayout = () => {
   }
 
   const handleSeatClick = (seatId) =>{
+      setPreview(seatId)
       if (!selectedTime) {
         return toast("Please select time first")
       }
@@ -52,10 +57,12 @@ const SeatLayout = () => {
                 {Array.from({ length: count }, (_, i) => {
                     const seatId = `${row}${i + 1}`;
                     return (
-                        <button key={seatId} onClick={() => handleSeatClick(seatId)} className={`h-8 w-8 rounded border border-primary/60 cursor-pointer
+                        <button key={seatId} onClick={() => handleSeatClick(seatId)} onMouseEnter={() => setPreview(seatId)} className={`h-8 w-8 rounded border border-primary/60 cursor-pointer
                          ${selectedSeats.includes(seatId) && "bg-primary text-white"} 
-                         ${occupiedSeats.includes(seatId) && "opacity-50"}`}>
-                            {seatId}
+                         ${occupiedSeats.includes(seatId) && "opacity-50"}
+                         ${filters.length && !occupiedSeats.includes(seatId) ?(matchesFilters('movie', seatId,filters) ? 'ring-2 ring-emerald-400': 'opacity-30'): ''}`}
+                        >
+                          {seatId}
                         </button>
                     );
                 })}
@@ -83,7 +90,7 @@ const SeatLayout = () => {
 
         if(!selectedTime || !selectedSeats.length) return toast.error('Please select a time and seats');
 
-        const {data} = await axios.post('/api/booking/create', {showId: selectedTime.showId, selectedSeats}, {headers: { Authorization: `Bearer ${await getToken()}` }});
+        const {data} = await axios.post('/api/booking/create', {showId: selectedTime.showId, selectedSeats, seatView: summarizeSeats('movie', selectedSeats)}, {headers: { Authorization: `Bearer ${await getToken()}` }});
 
         if (data.success){
           window.location.href = data.url;
@@ -118,6 +125,9 @@ const SeatLayout = () => {
             </div>
           ))}
         </div>
+        <div className='px-4 mt-6'>
+          <SeatViewCard seatId={preview} view= {getSeatView('movie',preview)} />
+        </div>
       </div>
 
       {/* Seats Layout */}
@@ -127,6 +137,7 @@ const SeatLayout = () => {
           <h1 className='text-2xl font-semibold mb-4'>Select your seat</h1>
           <img src={assets.screenImage} alt="screen" />
           <p className='text-gray-400 text-sm mb-6'>SCREEN SIDE</p>
+          <SeatFilterChips type='movie' active={filters} onChange={setFilters}/>
 
           <div className='flex flex-col items-center mt-10 text-xs text-gray-300'>
               <div className='grid grid-cols-2 md:grid-cols-1 gap-8 md:gap-2 mb-6'>
@@ -141,8 +152,10 @@ const SeatLayout = () => {
                 ))}
               </div>
           </div>
-
-          <button onClick={bookTickets} className='flex items-center gap-1 mt-20 px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer active:scale-95'>
+          <div className='w-full max-w-md mt-10'>
+                <SectionNotes notes={summarizeSeats('movie',selectedSeats)}/>
+          </div>
+          <button onClick={bookTickets} className='flex items-center gap-1 mt-10 px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer active:scale-95'>
             Proceed to Checkout
             <ArrowRightIcon strokeWidth={3} className="w-4 h-4"/>
           </button>

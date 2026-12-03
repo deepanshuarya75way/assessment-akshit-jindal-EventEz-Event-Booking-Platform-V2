@@ -16,6 +16,7 @@ const bookingSchema = new mongoose.Schema({
     isCancelled: {type: Boolean, default: false},
     cancelledAt: {type: Date},
     refundAmount: {type: Number},
+    seatView: {type: Array, default: []},
 },{timestamps: true })
 
 const Booking = mongoose.model("Booking", bookingSchema);

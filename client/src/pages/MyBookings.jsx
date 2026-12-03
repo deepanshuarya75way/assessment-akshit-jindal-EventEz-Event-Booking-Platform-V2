@@ -7,6 +7,7 @@ import { useAppContext } from '../context/AppContext'
 import { Link } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import toast from 'react-hot-toast'
+import { SectionNotes } from '../components/SeatView'
 
 const MyBookings = () => {
   const currency = import.meta.env.VITE_CURRENCY || '₹'
@@ -133,7 +134,7 @@ const MyBookings = () => {
                 <p><span className='text-gray-400'>Total Tickets:</span> {item.bookedSeats.length}</p>
                 <p><span className='text-gray-400'>Seat Number:</span> {item.bookedSeats.join(", ")}</p>
               </div>
-              
+              <div className='mt-3 max-w-xs'> <SectionNotes notes={item.seatView}/></div>
               {/* Cancel Button */}
               {item.isPaid && !item.isCancelled && !item.qrUsed && (
                 <div className='mt-4 flex flex-col items-end gap-2'>

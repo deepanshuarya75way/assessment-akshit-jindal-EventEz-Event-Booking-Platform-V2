@@ -1,21 +1,13 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react'
-
-
-
 import { useParams } from 'react-router-dom'
-
 import Loading from '../components/Loading'
-
 import { ArrowRightIcon } from 'lucide-react'
-
 import BlurCircle from '../components/BlurCircle'
-
 import toast from 'react-hot-toast'
-
 import { useAppContext } from '../context/AppContext'
-
 import { motion } from 'framer-motion'
-
+import { getSeatView, matchesFilters, summarizeSeats } from '../lib/seatView'
+import { SeatFilterChips, SeatViewCard, SectionNotes } from '../components/SeatView'
 const SportsSeatLayout = () => {
 
   // Stadium stands with correct directions and upper/lower tiers
@@ -270,6 +262,9 @@ const SportsSeatLayout = () => {
   const [selectedStand, setSelectedStand] = useState(null)
 
   const [showSeats, setShowSeats] = useState(false)
+  const[preview, setPreview] = useState(null)
+  const[filters, setFilters] = useState([])
+  const standPreviewSeat=(stand) => `C${stand.direction[0]}${stand.level[0]}16`
 
   const seatsSectionRef = useRef(null)
 
@@ -363,7 +358,7 @@ const SportsSeatLayout = () => {
   }
 
   const handleSeatClick = (seatId) =>{
-
+    setPreview(seatId)
     if(!selectedSeats.includes(seatId) && selectedSeats.length > 4){
 
       return toast("You can only select 5 seats")
@@ -383,7 +378,7 @@ const SportsSeatLayout = () => {
   const handleStandClick = (stand) => {
 
     setSelectedStand(stand)
-
+    setPreview(standPreviewSeat(stand))
     setShowSeats(true)
 
     // Scroll to seats section after a small delay to ensure DOM has updated
@@ -444,7 +439,7 @@ const SportsSeatLayout = () => {
 
       if(!selectedSeats.length) return toast.error('Please select seats');
 
-      const {data} = await axios.post('/api/sports/booking/create', {eventId: id, selectedSeats, city: selectedLocation}, {headers: { Authorization: `Bearer ${await getToken()}` }});
+      const {data} = await axios.post('/api/sports/booking/create', {eventId: id, selectedSeats, city: selectedLocation, seatView: summarizeSeats('sport', selectedSeats)}, {headers: { Authorization: `Bearer ${await getToken()}` }});
 
       if (data.success){
 
@@ -810,12 +805,12 @@ const SportsSeatLayout = () => {
                 className="cursor-pointer transition-all"
 
                 onClick={() => handleStandClick(stand)}
-
+                onMouseEnter={() => setPreview(standPreviewSeat(stand))}
                 style={{
 
                   filter: isSelected ? `drop-shadow(0 0 12px ${stand.color}) drop-shadow(0 0 20px ${stand.color}80)` : 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))',
 
-                  opacity: isSelected ? 1 : 0.92
+                  opacity: isSelected ? 1 : (filters.length && !matchesFilters('sport', standPreviewSeat(stand),filters) ? 0.3 : 0.92)
 
                 }}
 
@@ -1376,7 +1371,7 @@ const SportsSeatLayout = () => {
 
                         onClick={() => handleSeatClick(seatId)}
 
-                        onMouseEnter={() => setHoveredSeat(seatId)}
+                        onMouseEnter={() => {setHoveredSeat(seatId) ; setPreview(seatId)}}
 
                         onMouseLeave={() => setHoveredSeat(null)}
 
@@ -1401,7 +1396,7 @@ const SportsSeatLayout = () => {
                           }
 
                           ${isHovered && status !== 'occupied' ? 'ring-2 ring-primary/70 shadow-2xl' : ''}
-
+                          ${filters.length && status === 'available' ? (matchesFilters('sport',seatId,filters ) ? '!border-emerald-400 ring-2 ring-emerald-400' : 'opacity-30'): ''}
                         `}
 
                         disabled={status === 'occupied'}
@@ -1489,7 +1484,9 @@ const SportsSeatLayout = () => {
             )}
 
           </div>
-
+          <div className='mt-6'>
+            <SeatViewCard seatId={preview} view={getSeatView('sport',preview)}/>
+          </div>
           
 
           {selectedSeats.length > 0 && (
@@ -1517,7 +1514,9 @@ const SportsSeatLayout = () => {
                 Total: ₹{(ticketPrice * selectedSeats.length).toFixed(2)}
 
               </p>
-
+              <div className='mt-4'>
+                <SectionNotes notes={summarizeSeats('sport',selectedSeats)}/>
+              </div>
             </div>
 
           )}

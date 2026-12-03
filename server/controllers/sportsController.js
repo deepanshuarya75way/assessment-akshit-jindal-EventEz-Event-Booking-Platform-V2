@@ -80,7 +80,7 @@ export const getSportEventPrice = async(req,res) =>{
 export const createSportBooking = async (req, res) => {
     try {
         const { userId } = req.auth();
-        const { eventId, selectedSeats, customAmount, city } = req.body;
+        const { eventId, selectedSeats, customAmount, city, seatView=[] } = req.body;
         const { origin } = req.headers;
 
         const event = await SportEvent.findById(eventId);
@@ -103,7 +103,8 @@ export const createSportBooking = async (req, res) => {
             sportEvent: eventId,
             type: 'sport',
             amount,
-            bookedSeats: selectedSeats
+            bookedSeats: selectedSeats,
+            seatView: seatView.slice(0,5)
         });
 
         // Only mark seats as occupied for non-chess events

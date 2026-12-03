@@ -7,6 +7,8 @@ import isoTimeFormat from '../lib/isoTimeFormat'
 import BlurCircle from '../components/BlurCircle'
 import toast from 'react-hot-toast'
 import { useAppContext } from '../context/AppContext'
+import { getSeatView,matchesFilters, summarizeSeats } from '../lib/seatView'
+import { SeatFilterChips,SeatViewCard,SectionNotes } from '../components/SeatView'
 
 const NightlifeSeatLayout = () => {
 
@@ -16,6 +18,8 @@ const NightlifeSeatLayout = () => {
   const [selectedSeats, setSelectedSeats] = useState([])
   const [event, setEvent] = useState(null)
   const [occupiedSeats, setOccupiedSeats] = useState([])
+  const [preview, setPreview] = useState(null);
+  const [filters, setFilters]= useState([])
 
   const navigate = useNavigate()
 
@@ -41,6 +45,7 @@ const NightlifeSeatLayout = () => {
   }
 
   const handleSeatClick = (seatId) => {
+    setPreview(seatId)
     if (!selectedSeats.includes(seatId) && selectedSeats.length >= 5) {
       return toast("You can only select 5 seats")
     }
@@ -59,10 +64,12 @@ const NightlifeSeatLayout = () => {
           return (
             <button 
               key={seatId} 
-              onClick={() => handleSeatClick(seatId)} 
+              onClick={() => handleSeatClick(seatId)}
+              onMouseEnter={() => setPreview(seatId)} 
               className={`h-8 w-8 rounded border border-primary/60 cursor-pointer
                 ${selectedSeats.includes(seatId) && "bg-primary text-white"} 
-                ${isOccupied && "opacity-50 cursor-not-allowed"}`}
+                ${isOccupied && "opacity-50 cursor-not-allowed"}
+                ${filters.length && !isOccupied ? (matchesFilters('nightlife', seatId, filters)?'ring-2 ring-emerald-400' : 'opacity-30') :''}`}
             >
               {seatId}
             </button>
@@ -81,7 +88,8 @@ const NightlifeSeatLayout = () => {
       // Create booking for nightlife event
       const { data } = await axios.post('/api/nightlife/booking/create', {
         eventId: id,
-        selectedSeats
+        selectedSeats,
+        seatView:summarizeSeats('nightlife',selectedSeats)
       }, {
         headers: { Authorization: `Bearer ${await getToken()}` }
       });
@@ -127,6 +135,9 @@ const NightlifeSeatLayout = () => {
             <p className='text-sm font-semibold text-primary'>{event.price}</p>
           </div>
         </div>
+        <div className='px-4 mt-6'>
+          <SeatViewCard seatId={preview} view={getSeatView('nightlife', preview)} />
+        </div>
       </div>
 
       {/* Seats Layout */}
@@ -136,7 +147,7 @@ const NightlifeSeatLayout = () => {
         <h1 className='text-2xl font-semibold mb-4'>Select your seat</h1>
         <img src={assets.screenImage} alt="screen" />
         <p className='text-gray-400 text-sm mb-6'>STAGE SIDE</p>
-
+        <SeatFilterChips type='nightlife' active={filters} onChange={setFilters} />
         <div className='flex flex-col items-center mt-10 text-xs text-gray-300'>
           <div className='grid grid-cols-2 md:grid-cols-1 gap-8 md:gap-2 mb-6'>
             {groupRows[0].map(row => renderSeats(row))}
@@ -150,10 +161,12 @@ const NightlifeSeatLayout = () => {
             ))}
           </div>
         </div>
-
+        <div className='w-full max-w-md mt-10'>
+          <SectionNotes notes={summarizeSeats('nightlife',selectedSeats)} />
+        </div>
         <button 
           onClick={bookTickets} 
-          className='flex items-center gap-1 mt-20 px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer active:scale-95'
+          className='flex items-center gap-1 mt-10 px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer active:scale-95'
         >
           Proceed to Checkout
           <ArrowRightIcon strokeWidth={3} className="w-4 h-4" />

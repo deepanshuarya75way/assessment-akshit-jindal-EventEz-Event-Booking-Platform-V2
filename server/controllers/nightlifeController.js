@@ -492,7 +492,7 @@ export const syncEventsWithMockData = async (req, res) => {
 export const createNightlifeBooking = async (req, res) => {
     try {
         const { userId } = req.auth();
-        const { eventId, selectedSeats } = req.body;
+        const { eventId, selectedSeats, seatView=[] } = req.body;
         const { origin } = req.headers;
 
         // Get the event details
@@ -519,7 +519,8 @@ export const createNightlifeBooking = async (req, res) => {
             nightlifeEvent: eventId,
             type: 'nightlife',
             amount: amount,
-            bookedSeats: selectedSeats
+            bookedSeats: selectedSeats,
+            seatView: seatView.slice(0,5)
         });
 
         // Update occupied seats
